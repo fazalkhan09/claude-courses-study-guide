@@ -22,7 +22,10 @@ const fmt = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 const firstCode = (html) => { const m = html.match(/<pre>[\s\S]*?<\/pre>/); return m ? m[0].replace(/\\n/g, "\n") : ""; };
 
 let points = 0, snippets = 0;
+// QUIZ[groupKey] = questions; topic quizzes are built from their groups in the page
+const QUIZ = {}, TOPIC_GROUPS = {}, GROUP_TITLES = {};
 const sections = TOPICS.map((t) => {
+  TOPIC_GROUPS[t.id] = [];
   const groups = t.from.flatMap(([cid, mids]) => {
     const c = byId[cid]; if (!c) throw new Error("missing course " + cid);
     const mods = mids ? mids.map((id) => { const m = c.modules.find((x) => x.id === id); if (!m) throw new Error(`missing module ${cid}/${id}`); return m; }) : c.modules;
@@ -33,10 +36,15 @@ const sections = TOPICS.map((t) => {
         const code = firstCode(l.html); if (code) snippets++;
         return `<article class="card" data-q="${esc((l.title + " " + l.keyPoints.join(" ")).toLowerCase())}"><h4>${esc(l.title)}</h4><ul>${l.keyPoints.map((k) => `<li>${fmt(k)}</li>`).join("")}</ul>${code ? `<details><summary>Example</summary>${code}</details>` : ""}</article>`;
       }).join("");
-      return `<div class="group"><h3>${esc(label + m.title)}</h3><div class="cards">${cards}</div></div>`;
+      const key = `${cid}--${m.id}`;
+      const qs = (m.quiz?.questions || []).map((q) => ({ type: q.type, q: q.q, options: q.options, answer: q.answer, explanation: q.explanation }));
+      QUIZ[key] = qs; TOPIC_GROUPS[t.id].push(key); GROUP_TITLES[key] = label + m.title;
+      const btn = qs.length ? `<button class="qbtn" data-quiz="${key}">Quiz · ${qs.length} questions</button>` : "";
+      return `<div class="group"><div class="ghead"><h3>${esc(label + m.title)}</h3>${btn}</div><div class="cards">${cards}</div></div>`;
     });
   }).join("");
-  return `<section class="topic" id="${t.id}" style="--c:${t.color}"><h2>${t.title}</h2><p class="blurb">${t.blurb}</p>${groups}</section>`;
+  const n = TOPIC_GROUPS[t.id].reduce((s, k) => s + QUIZ[k].length, 0);
+  return `<section class="topic" id="${t.id}" style="--c:${t.color}"><div class="thead"><div><h2>${t.title}</h2><p class="blurb">${t.blurb}</p></div><button class="qbtn big" data-topic="${t.id}">Practice this topic · ${Math.min(n, 15)} of ${n} questions</button></div>${groups}</section>`;
 }).join("");
 
 const html = `<!DOCTYPE html>
@@ -88,11 +96,47 @@ details{margin-top:8px}
 summary{cursor:pointer;font-weight:600;color:var(--soft)}
 .hide{display:none}
 footer{border-top:1px solid var(--rule);margin-top:40px;padding:20px 0 40px;color:var(--soft);font-size:14px}
+.ghead,.thead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.ghead h3{margin:26px 0 10px}
+.ghead .qbtn{margin-top:14px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:9px 18px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost,.qbtn{background:transparent;color:var(--ink)}
+.qbtn{border-color:var(--c,var(--ink))}
+.qbtn:hover{background:var(--panel)}
+.qbtn.big{background:var(--c);border-color:var(--c);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--build);outline-offset:2px}
+#mix{border-color:var(--ink)}
+.quiz{position:fixed;inset:0;z-index:10;background:color-mix(in srgb,var(--ink) 45%,transparent);display:grid;place-items:center;padding:16px}
+.quiz[hidden]{display:none}
+.qpanel{background:var(--bg);border-radius:14px;width:min(760px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:22px clamp(16px,4vw,30px);border-top:6px solid var(--c,var(--build))}
+.qtop{display:flex;justify-content:space-between;gap:12px;align-items:center;color:var(--soft);font-size:14px}
+.qtop button{min-height:40px;padding:6px 14px}
+.prog{height:6px;border-radius:3px;background:var(--rule);margin:10px 0 18px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--c,var(--build))}
+.qtext{font-size:18px;font-weight:600;margin:0 0 4px}
+.hint{font-size:14px;color:var(--soft);margin:0 0 12px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:2px solid var(--rule);border-radius:10px;cursor:pointer}
+.opt input{width:18px;height:18px;margin:2px 0 0;flex:none}
+.opt b{flex:none;width:1.2em;font-family:Overpass,sans-serif}
+.opt.pick{border-color:var(--ink)}
+.opt.ok{border-color:#1e9e4a;background:color-mix(in srgb,#1e9e4a 14%,transparent)}
+.opt.no{border-color:#d93025;background:color-mix(in srgb,#d93025 14%,transparent)}
+.fb{margin-top:14px;padding:12px 14px;border-radius:10px;border-left:5px solid var(--fc)}
+.fb p{margin:4px 0 0}
+.qnav{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.result{font:800 clamp(40px,8vw,60px)/1 Overpass,sans-serif;margin:8px 0}
+.review{padding-left:20px}
+.review li{margin:10px 0}
+.review p{margin:2px 0}
+body.lock{overflow:hidden}
 </style>
 </head>
 <body>
 <div class="wrap"><header><h1>Claude Dev Essentials</h1><p>The main points a developer needs from the Claude Academy courses, one card per lesson, with code examples. Want the full notes and quizzes? Use the <a href="${FULL_SITE}">full study guide</a>.</p></header></div>
-<div class="bar"><div class="wrap"><input id="q" type="search" placeholder="Search, e.g. tool_use, caching, hooks" aria-label="Search the cheat sheet"><nav>${TOPICS.map((t) => `<a href="#${t.id}">${t.title}</a>`).join("")}</nav><span class="count" id="count"></span></div></div>
+<div class="bar"><div class="wrap"><input id="q" type="search" placeholder="Search, e.g. tool_use, caching, hooks" aria-label="Search the cheat sheet"><nav>${TOPICS.map((t) => `<a href="#${t.id}">${t.title}</a>`).join("")}</nav><span class="count" id="count"></span><button class="qbtn" id="mix">Mixed quiz · 20</button></div></div>
+<div class="quiz" id="quiz" hidden role="dialog" aria-modal="true" aria-label="Practice quiz"><div class="qpanel" id="qpanel"></div></div>
 <main class="wrap">${sections}</main>
 <div class="wrap"><footer>Unofficial notes written from the Claude Academy course material. Not made by or affiliated with Anthropic. Take the real courses at <a href="https://academy.claude.com">academy.claude.com</a>. Product details change quickly; check the official docs.</footer></div>
 <script>
@@ -104,6 +148,50 @@ document.querySelectorAll(".group").forEach(g=>g.classList.toggle("hide",!g.quer
 document.querySelectorAll(".topic").forEach(t=>t.classList.toggle("hide",!t.querySelector(".card:not(.hide)")));
 count.textContent=words.length?n+" of "+cards.length+" cards":cards.length+" cards";};
 document.getElementById("q").addEventListener("input",run);run();
+
+// ---------- practice quizzes (instant feedback) ----------
+const QUIZ=${JSON.stringify(QUIZ).replace(/</g, "\\u003c")};
+const TOPICS=${JSON.stringify(TOPIC_GROUPS)};
+const TITLES=${JSON.stringify(GROUP_TITLES).replace(/</g, "\\u003c")};
+const L="ABCDE",box=document.getElementById("quiz"),pane=document.getElementById("qpanel");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=s=>esc(s).replace(/\`([^\`]+)\`/g,"<code>$1</code>");
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let z=null,opener=null;
+function open(title,color,qs){
+  qs=qs.map(q=>{const o=shuffle(q.options.map((_,i)=>i));return{...q,options:o.map(i=>q.options[i]),answer:q.answer.map(a=>o.indexOf(a)).sort()}});
+  z={title,qs,i:0,pick:[],checked:false,got:[]};opener=document.activeElement;
+  pane.style.setProperty("--c",color);box.hidden=false;document.body.classList.add("lock");draw();
+}
+function close(){box.hidden=true;document.body.classList.remove("lock");z=null;if(opener)opener.focus()}
+const same=(a,b)=>a.length===b.length&&a.slice().sort().every((v,i)=>v===b[i]);
+function draw(){
+  const q=z.qs[z.i],multi=q.type==="multi",rev=z.checked,ok=same(z.pick,q.answer);
+  pane.innerHTML='<div class="qtop"><span>'+esc(z.title)+' · question '+(z.i+1)+' of '+z.qs.length+'</span><button class="ghost" data-x>Close</button></div><div class="prog"><i style="width:'+(z.i/z.qs.length*100)+'%"></i></div>'
+  +'<p class="qtext">'+fmt(q.q)+'</p><p class="hint">'+(multi?"Select all that apply.":"Choose one answer.")+'</p><div class="opts">'
+  +q.options.map((o,i)=>{let c=z.pick.includes(i)?"pick":"";if(rev)c=q.answer.includes(i)?"ok":z.pick.includes(i)?"no":"";
+    return '<label class="opt '+c+'"><input type="'+(multi?"checkbox":"radio")+'" name="o" value="'+i+'"'+(z.pick.includes(i)?" checked":"")+(rev?" disabled":"")+'><b>'+L[i]+'</b><span>'+fmt(o)+'</span></label>'}).join("")+'</div>'
+  +(rev?'<div class="fb" style="--fc:'+(ok?"#1e9e4a":"#d93025")+'"><b>'+(ok?"Correct.":"Not quite. Correct answer: "+q.answer.map(a=>L[a]).join(", ")+".")+'</b><p>'+fmt(q.explanation)+'</p></div>':"")
+  +'<div class="qnav">'+(rev?'<button data-n>'+(z.i===z.qs.length-1?"See my score":"Next question")+'</button>':'<button data-c'+(z.pick.length?"":" disabled")+'>Check answer</button>')+'</div>';
+  pane.querySelectorAll("input").forEach(inp=>inp.onchange=()=>{const v=+inp.value;z.pick=multi?(inp.checked?[...z.pick,v]:z.pick.filter(x=>x!==v)):[v];draw()});
+  pane.querySelector("[data-x]").onclick=close;
+  const c=pane.querySelector("[data-c]");if(c){c.onclick=()=>{z.checked=true;z.got.push({q,pick:z.pick.slice(),ok:same(z.pick,q.answer)});draw()}}
+  const n=pane.querySelector("[data-n]");if(n){n.onclick=()=>{if(z.i===z.qs.length-1)return done();z.i++;z.pick=[];z.checked=false;draw();pane.scrollTop=0}}
+}
+function done(){
+  const s=z.got.filter(r=>r.ok).length,t=z.got.length,p=Math.round(s/t*100),miss=z.got.filter(r=>!r.ok);
+  pane.innerHTML='<div class="qtop"><span>'+esc(z.title)+'</span><button class="ghost" data-x>Close</button></div><p class="result">'+p+'%</p><p><b>'+s+' of '+t+' correct.</b> '+(p>=70?"Passed. Nice work.":"Aim for 70%. Re-read the cards for the questions below and try again.")+'</p>'
+  +(miss.length?'<h3>Review</h3><ol class="review">'+miss.map(r=>'<li><p><b>'+fmt(r.q.q)+'</b></p><p>Correct: '+r.q.answer.map(a=>L[a]+". "+fmt(r.q.options[a])).join("; ")+'</p><p class="blurb">'+fmt(r.q.explanation)+'</p></li>').join("")+'</ol>':"<p>Every answer right.</p>")
+  +'<div class="qnav"><button data-r>Try again</button><button class="ghost" data-x>Close</button></div>';
+  const again=z.again;pane.querySelectorAll("[data-x]").forEach(b=>b.onclick=close);pane.querySelector("[data-r]").onclick=again;pane.scrollTop=0;
+}
+const colorOf=el=>getComputedStyle(el.closest(".topic")||document.body).getPropertyValue("--c")||"";
+function start(title,color,qs,again){open(title,color,qs);z.again=again}
+document.querySelectorAll("[data-quiz]").forEach(b=>{const k=b.dataset.quiz,go=()=>start(TITLES[k],colorOf(b),QUIZ[k],go);b.onclick=go});
+document.querySelectorAll("[data-topic]").forEach(b=>{const go=()=>start(b.closest(".topic").querySelector("h2").textContent,colorOf(b),shuffle(TOPICS[b.dataset.topic].flatMap(k=>QUIZ[k])).slice(0,15),go);b.onclick=go});
+{const b=document.getElementById("mix"),go=()=>start("Mixed developer quiz","",shuffle(Object.values(QUIZ).flat()).slice(0,20),go);b.onclick=go}
+box.addEventListener("click",e=>{if(e.target===box)close()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!box.hidden)close()});
 }
 </script>
 </body>
@@ -111,4 +199,4 @@ document.getElementById("q").addEventListener("input",run);run();
 `;
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, "index.html"), html);
-console.log(`wrote ${path.join(out, "index.html")}: ${points} key points, ${snippets} code examples, ${(html.length / 1024).toFixed(0)} KB`);
+console.log(`wrote ${path.join(out, "index.html")}: ${points} key points, ${snippets} code examples, ${Object.values(QUIZ).flat().length} quiz questions, ${(html.length / 1024).toFixed(0)} KB`);
