@@ -6,6 +6,7 @@ The practice questions are original, written from the lesson content. The offici
 
 **Live site:** <https://fazalkhan09.github.io/claude-courses-study-guide/>
 **Developer cheat sheet (key points only):** <https://fazalkhan09.github.io/claude-dev-essentials/>
+**Architect path (step-by-step plan, decision guides, mock exams):** <https://fazalkhan09.github.io/claude-architect-path/>
 
 ## Run locally
 

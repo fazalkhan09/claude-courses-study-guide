@@ -134,7 +134,7 @@ body.lock{overflow:hidden}
 </style>
 </head>
 <body>
-<div class="wrap"><header><h1>Claude Dev Essentials</h1><p>The main points a developer needs from the Claude Academy courses, one card per lesson, with code examples. Want the full notes and quizzes? Use the <a href="${FULL_SITE}">full study guide</a>.</p></header></div>
+<div class="wrap"><header><h1>Claude Dev Essentials</h1><p>The main points a developer needs from the Claude Academy courses, one card per lesson, with code examples. Also see the <a href="${FULL_SITE}">full study guide</a> (complete notes and course quizzes) and the <a href="https://fazalkhan09.github.io/claude-architect-path/">architect path</a> (step-by-step plan, decision guides and mock exams).</p></header></div>
 <div class="bar"><div class="wrap"><input id="q" type="search" placeholder="Search, e.g. tool_use, caching, hooks" aria-label="Search the cheat sheet"><nav>${TOPICS.map((t) => `<a href="#${t.id}">${t.title}</a>`).join("")}</nav><span class="count" id="count"></span><button class="qbtn" id="mix">Mixed quiz · 20</button></div></div>
 <div class="quiz" id="quiz" hidden role="dialog" aria-modal="true" aria-label="Practice quiz"><div class="qpanel" id="qpanel"></div></div>
 <main class="wrap">${sections}</main>
