@@ -411,7 +411,7 @@ window.COURSES.push({
             type: "single",
             q: "After a teammate added the word \"please\" to the cached system prompt, the logs show new cache creation tokens instead of cache reads. Why?",
             options: [
-              "The cache only works on Mondays",
+              "The cache can store tool definitions but never system prompts",
               "The content up to the breakpoint must be identical; even a small change invalidates the cache",
               "Adding polite words turns caching off for that account",
               "The system prompt can never be cached"
