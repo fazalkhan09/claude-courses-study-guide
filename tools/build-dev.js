@@ -18,7 +18,7 @@ const TOPICS = [
 ];
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fmt = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const fmt = (s) => esc(s).replace(/(^|[^`])`([^`]+)`(?!`)/g, "$1<code>$2</code>");
 const firstCode = (html) => { const m = html.match(/<pre>[\s\S]*?<\/pre>/); return m ? m[0].replace(/\\n/g, "\n") : ""; };
 
 let points = 0, snippets = 0;
@@ -155,7 +155,7 @@ const TOPICS=${JSON.stringify(TOPIC_GROUPS)};
 const TITLES=${JSON.stringify(GROUP_TITLES).replace(/</g, "\\u003c")};
 const L="ABCDE",box=document.getElementById("quiz"),pane=document.getElementById("qpanel");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt=s=>esc(s).replace(/\`([^\`]+)\`/g,"<code>$1</code>");
+const fmt=s=>esc(s).replace(/(^|[^\`])\`([^\`]+)\`(?!\`)/g,"$1<code>$2</code>");
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let z=null,opener=null;
 function open(title,color,qs){

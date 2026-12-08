@@ -17,7 +17,7 @@ const color = (cid) => lineOf(cid).color;
 
 // ---------- helpers ----------
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
-const fmt = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const fmt = (s) => esc(s).replace(/(^|[^`])`([^`]+)`(?!`)/g, "$1<code>$2</code>");
 const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const LETTERS = "ABCDE";
 const wrapTables = (html) => html.replace(/<table/g, '<div class="tablewrap"><table').replace(/<\/table>/g, "</table></div>");
